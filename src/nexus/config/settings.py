@@ -22,11 +22,12 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
-    # LLM (wired up starting Phase 1)
+    # LLM
     llm_provider: str = "ollama"
     ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.2"
 
-    # Persistence (wired up starting Phase 1)
+    # Persistence
     database_url: str = "sqlite+aiosqlite:///./nexus.db"
 
     # Vector store (wired up starting Phase 2)

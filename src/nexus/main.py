@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 
 from nexus.config.container import get_container
-from nexus.interfaces.api.v1.routers import health
+from nexus.interfaces.api.v1.routers import chat, health
+from nexus.shared.errors import register_exception_handlers
 from nexus.shared.logging import configure_logging
 
 
@@ -14,7 +15,10 @@ def create_app() -> FastAPI:
         debug=container.settings.debug,
     )
 
+    register_exception_handlers(app)
+
     app.include_router(health.router, prefix="/api/v1")
+    app.include_router(chat.router, prefix="/api/v1")
 
     return app
 
