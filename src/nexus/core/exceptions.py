@@ -10,3 +10,7 @@ class ConversationNotFoundError(NexusError):
 
 class LLMProviderError(NexusError):
     """Raised by an LLMProvider adapter when the underlying model call fails."""
+
+
+class EmbeddingProviderError(NexusError):
+    """Raised by an EmbeddingProvider adapter when the underlying call fails."""

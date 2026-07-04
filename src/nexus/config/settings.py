@@ -30,8 +30,14 @@ class Settings(BaseSettings):
     # Persistence
     database_url: str = "sqlite+aiosqlite:///./nexus.db"
 
-    # Vector store (wired up starting Phase 2)
+    # Vector store
     chroma_persist_dir: str = "./chroma_db"
+    chroma_collection_name: str = "nexus_memory"
+
+    # Embeddings — independent of `llm_provider` so a small local embedding
+    # model can be paired with a larger/remote chat model.
+    embedding_provider: str = "ollama"
+    embedding_model: str = "nomic-embed-text"
 
     # Prompts (wired up starting Phase 1)
     prompts_dir: str = "./prompts"
