@@ -29,6 +29,11 @@ async def test_streams_chunks_and_persists_full_reply() -> None:
     assert [m.role for m in stored] == [Role.USER, Role.ASSISTANT]
     assert stored[1].content == "hello world "
 
+    conversation = await repo.get_conversation(prepared.conversation_id)
+    assert conversation.title == "hi"
+    assert conversation.model_name == "fake-model"
+    assert conversation.message_count == 2
+
 
 @pytest.mark.asyncio
 async def test_prepare_raises_when_conversation_id_unknown() -> None:

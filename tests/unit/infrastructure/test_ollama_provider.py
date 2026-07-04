@@ -69,3 +69,37 @@ async def test_chat_raises_llm_provider_error_when_unreachable() -> None:
 
     with pytest.raises(LLMProviderError):
         await provider.chat([_message("hi")])
+
+
+def test_exposes_configured_model_name() -> None:
+    provider = OllamaProvider(base_url="http://localhost:11434", model="llama3.2")
+
+    assert provider.model_name == "llama3.2"
+
+
+@pytest.mark.asyncio
+async def test_health_reports_available_when_reachable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/tags"
+        return httpx.Response(200, json={"models": []})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    provider = OllamaProvider(base_url="http://localhost:11434", model="llama3.2", client=client)
+
+    health = await provider.health()
+
+    assert health.available is True
+
+
+@pytest.mark.asyncio
+async def test_health_reports_unavailable_when_unreachable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    provider = OllamaProvider(base_url="http://localhost:11434", model="llama3.2", client=client)
+
+    health = await provider.health()
+
+    assert health.available is False
+    assert health.detail is not None

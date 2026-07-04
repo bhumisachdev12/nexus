@@ -1,12 +1,13 @@
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from fastapi.responses import StreamingResponse
 
 from nexus.application.chat.dto import SendMessageInput
 from nexus.application.chat.stream_message import PreparedStream, StreamMessageUseCase
 from nexus.core.exceptions import LLMProviderError
+from nexus.interfaces.api.middleware.request_context import CONVERSATION_ID_HEADER
 from nexus.interfaces.api.v1.deps import SendMessageUseCaseDep, StreamMessageUseCaseDep
 from nexus.interfaces.api.v1.schemas.chat import ChatRequest, ChatResponse, MessageResponse
 
@@ -16,6 +17,7 @@ router = APIRouter(tags=["chat"])
 @router.post("/chat")
 async def post_chat(
     request: ChatRequest,
+    response: Response,
     send_message_use_case: SendMessageUseCaseDep,
     stream_message_use_case: StreamMessageUseCaseDep,
 ):
@@ -30,9 +32,11 @@ async def post_chat(
         return StreamingResponse(
             _stream_as_sse(stream_message_use_case, prepared),
             media_type="text/event-stream",
+            headers={CONVERSATION_ID_HEADER: str(prepared.conversation_id)},
         )
 
     result = await send_message_use_case.execute(input_data)
+    response.headers[CONVERSATION_ID_HEADER] = str(result.conversation_id)
     return ChatResponse(
         conversation_id=result.conversation_id,
         message=MessageResponse(

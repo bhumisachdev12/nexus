@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from nexus.core.exceptions import ConversationNotFoundError, LLMProviderError
+from nexus.shared.request_context import get_request_id
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -16,10 +17,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_conversation_not_found(
         _request: Request, exc: ConversationNotFoundError
     ) -> JSONResponse:
-        return JSONResponse(status_code=404, content={"detail": str(exc)})
+        return JSONResponse(
+            status_code=404, content={"detail": str(exc), "request_id": get_request_id()}
+        )
 
     @app.exception_handler(LLMProviderError)
     async def handle_llm_provider_error(
         _request: Request, exc: LLMProviderError
     ) -> JSONResponse:
-        return JSONResponse(status_code=503, content={"detail": str(exc)})
+        return JSONResponse(
+            status_code=503, content={"detail": str(exc), "request_id": get_request_id()}
+        )

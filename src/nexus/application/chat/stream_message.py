@@ -30,7 +30,11 @@ class StreamMessageUseCase:
         self._llm_provider = llm_provider
 
     async def prepare(self, input_data: SendMessageInput) -> PreparedStream:
-        conversation = await self._context.get_or_create(input_data.conversation_id)
+        conversation = await self._context.get_or_create(
+            input_data.conversation_id,
+            first_message_content=input_data.content,
+            model_name=self._llm_provider.model_name,
+        )
         history = await self._context.load_history(conversation.id)
 
         user_message = await self._context.append_message(

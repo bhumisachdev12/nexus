@@ -32,21 +32,41 @@ class SQLAlchemyConversationRepository:
         model = await self._session.get(ConversationModel, str(conversation_id))
         return conversation_to_entity(model) if model else None
 
+    async def list_conversations(
+        self, *, limit: int | None = None, offset: int = 0
+    ) -> list[Conversation]:
+        stmt = select(ConversationModel).order_by(ConversationModel.updated_at.desc())
+        stmt = stmt.offset(offset)
+        if limit is not None:
+            stmt = stmt.limit(limit)
+
+        result = await self._session.execute(stmt)
+        return [conversation_to_entity(model) for model in result.scalars().all()]
+
     async def add_message(self, message: Message) -> None:
         self._session.add(message_to_model(message))
         await self._touch_conversation(message.conversation_id)
         await self._session.commit()
 
-    async def get_messages(self, conversation_id: UUID) -> list[Message]:
+    async def get_messages(
+        self, conversation_id: UUID, *, limit: int | None = None, offset: int = 0
+    ) -> list[Message]:
         stmt = (
             select(MessageModel)
             .where(MessageModel.conversation_id == str(conversation_id))
             .order_by(MessageModel.created_at)
+            .offset(offset)
         )
+        if limit is not None:
+            stmt = stmt.limit(limit)
+
         result = await self._session.execute(stmt)
         return [message_to_entity(model) for model in result.scalars().all()]
 
     async def _touch_conversation(self, conversation_id: UUID) -> None:
         conversation_model = await self._session.get(ConversationModel, str(conversation_id))
         if conversation_model is not None:
-            conversation_model.updated_at = datetime.now(UTC).isoformat()
+            now = datetime.now(UTC).isoformat()
+            conversation_model.updated_at = now
+            conversation_model.last_message_at = now
+            conversation_model.message_count += 1

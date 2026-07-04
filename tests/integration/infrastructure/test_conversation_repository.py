@@ -78,3 +78,58 @@ async def test_add_message_bumps_conversation_updated_at(repo) -> None:
     fetched = await repo.get_conversation(conversation.id)
 
     assert fetched.updated_at >= conversation.updated_at
+
+
+@pytest.mark.asyncio
+async def test_add_message_bumps_message_count_and_last_message_at(repo) -> None:
+    conversation = _conversation()
+    await repo.create_conversation(conversation)
+    assert conversation.message_count == 0
+
+    await repo.add_message(_message(conversation.id, Role.USER, "hi"))
+    await repo.add_message(_message(conversation.id, Role.ASSISTANT, "hello"))
+    fetched = await repo.get_conversation(conversation.id)
+
+    assert fetched.message_count == 2
+    assert fetched.last_message_at is not None
+
+
+@pytest.mark.asyncio
+async def test_list_conversations_orders_by_most_recently_updated(repo) -> None:
+    older = _conversation()
+    newer = _conversation()
+    await repo.create_conversation(older)
+    await repo.create_conversation(newer)
+    await repo.add_message(_message(newer.id, Role.USER, "hi"))
+
+    conversations = await repo.list_conversations()
+
+    assert conversations[0].id == newer.id
+    assert conversations[1].id == older.id
+
+
+@pytest.mark.asyncio
+async def test_list_conversations_respects_limit_and_offset(repo) -> None:
+    ids = []
+    for _ in range(3):
+        conversation = _conversation()
+        await repo.create_conversation(conversation)
+        ids.append(conversation.id)
+
+    page = await repo.list_conversations(limit=1, offset=1)
+
+    assert len(page) == 1
+    assert page[0].id in ids
+
+
+@pytest.mark.asyncio
+async def test_get_messages_respects_limit_and_offset(repo) -> None:
+    conversation = _conversation()
+    await repo.create_conversation(conversation)
+    await repo.add_message(_message(conversation.id, Role.USER, "one"))
+    await repo.add_message(_message(conversation.id, Role.ASSISTANT, "two"))
+    await repo.add_message(_message(conversation.id, Role.USER, "three"))
+
+    page = await repo.get_messages(conversation.id, limit=1, offset=1)
+
+    assert [m.content for m in page] == ["two"]

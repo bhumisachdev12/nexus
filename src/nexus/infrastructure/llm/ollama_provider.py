@@ -5,6 +5,7 @@ import httpx
 
 from nexus.core.entities.conversation import Message
 from nexus.core.exceptions import LLMProviderError
+from nexus.core.ports.llm_provider import ProviderHealth
 
 
 class OllamaProvider:
@@ -25,7 +26,7 @@ class OllamaProvider:
         timeout: float = 120.0,
     ) -> None:
         self._base_url = base_url.rstrip("/")
-        self._model = model
+        self.model_name = model
         self._client = client or httpx.AsyncClient(timeout=timeout)
 
     async def chat(self, messages: list[Message]) -> str:
@@ -61,9 +62,18 @@ class OllamaProvider:
         except httpx.HTTPError as exc:
             raise LLMProviderError(f"Ollama request failed: {exc}") from exc
 
+    async def health(self) -> ProviderHealth:
+        try:
+            response = await self._client.get(f"{self._base_url}/api/tags")
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            return ProviderHealth(available=False, detail=str(exc))
+
+        return ProviderHealth(available=True)
+
     def _build_payload(self, messages: list[Message], stream: bool) -> dict:
         return {
-            "model": self._model,
+            "model": self.model_name,
             "messages": [{"role": m.role.value, "content": m.content} for m in messages],
             "stream": stream,
         }

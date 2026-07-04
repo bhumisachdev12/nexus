@@ -11,6 +11,11 @@ def conversation_to_model(conversation: Conversation) -> ConversationModel:
         title=conversation.title,
         created_at=conversation.created_at.isoformat(),
         updated_at=conversation.updated_at.isoformat(),
+        last_message_at=(
+            conversation.last_message_at.isoformat() if conversation.last_message_at else None
+        ),
+        model_name=conversation.model_name,
+        message_count=conversation.message_count,
     )
 
 
@@ -20,6 +25,11 @@ def conversation_to_entity(model: ConversationModel) -> Conversation:
         title=model.title,
         created_at=datetime.fromisoformat(model.created_at),
         updated_at=datetime.fromisoformat(model.updated_at),
+        last_message_at=(
+            datetime.fromisoformat(model.last_message_at) if model.last_message_at else None
+        ),
+        model_name=model.model_name,
+        message_count=model.message_count,
     )
 
 

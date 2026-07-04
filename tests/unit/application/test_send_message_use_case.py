@@ -34,6 +34,12 @@ async def test_creates_new_conversation_when_none_given() -> None:
     assert [m.role for m in stored] == [Role.USER, Role.ASSISTANT]
     assert stored[0].content == "hello"
 
+    conversation = await repo.get_conversation(result.conversation_id)
+    assert conversation.title == "hello"
+    assert conversation.model_name == "fake-model"
+    assert conversation.message_count == 2
+    assert conversation.last_message_at is not None
+
 
 @pytest.mark.asyncio
 async def test_reuses_existing_conversation_and_loads_history() -> None:

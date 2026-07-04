@@ -27,3 +27,6 @@ class Conversation:
     title: str | None
     created_at: datetime
     updated_at: datetime
+    last_message_at: datetime | None = None
+    model_name: str | None = None
+    message_count: int = 0
