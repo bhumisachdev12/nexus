@@ -6,7 +6,7 @@ from nexus.infrastructure.embeddings.ollama_embedding_provider import OllamaEmbe
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
     """Select and construct the configured embedding provider.
 
-    Deliberately independent of `llm_provider`/`build_llm_provider` — a
+    Deliberately independent of the LLM provider/router stack — a
     deployment may reasonably pair a small local embedding model with a
     larger/remote chat model.
     """

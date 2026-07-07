@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
 
@@ -36,3 +37,10 @@ class MemoryRecord:
     embedding_model: str = ""
     tags: list[str] = field(default_factory=list)
     conversation_id: UUID | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+    """Generic, opt-in bag for provenance a specific source wants to carry
+    (e.g. document ingestion's page/section/chunk_index — see
+    `core/entities/document.ChunkMetadata`). Deliberately untyped and
+    unrestricted: this file doesn't know or care what any caller puts here,
+    which is what keeps the memory subsystem from depending on document
+    loaders (or any other future memory source)."""

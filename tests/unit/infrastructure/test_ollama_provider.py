@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from nexus.core.entities.conversation import Message, Role
-from nexus.core.exceptions import LLMProviderError
+from nexus.core.exceptions import LLMProviderError, ProviderModelNotFoundError
 from nexus.infrastructure.llm.ollama_provider import OllamaProvider
 
 
@@ -75,6 +75,18 @@ def test_exposes_configured_model_name() -> None:
     provider = OllamaProvider(base_url="http://localhost:11434", model="llama3.2")
 
     assert provider.model_name == "llama3.2"
+
+
+@pytest.mark.asyncio
+async def test_chat_raises_model_not_found_error_on_404() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": "model 'llama3.2' not found"})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    provider = OllamaProvider(base_url="http://localhost:11434", model="llama3.2", client=client)
+
+    with pytest.raises(ProviderModelNotFoundError):
+        await provider.chat([_message("hi")])
 
 
 @pytest.mark.asyncio

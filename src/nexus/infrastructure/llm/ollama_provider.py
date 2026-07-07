@@ -4,8 +4,8 @@ from collections.abc import AsyncIterator
 import httpx
 
 from nexus.core.entities.conversation import Message
-from nexus.core.exceptions import LLMProviderError
 from nexus.core.ports.llm_provider import ProviderHealth
+from nexus.infrastructure.llm.errors import classify_httpx_error
 
 
 class OllamaProvider:
@@ -14,8 +14,10 @@ class OllamaProvider:
     Implements `core.ports.llm_provider.LLMProvider` structurally (Protocol,
     no inheritance) — nothing outside this module knows about Ollama's
     request/response shape. Any transport failure (connection refused,
-    timeout, non-2xx status) is translated to `LLMProviderError` so callers
-    only ever need to handle one, provider-agnostic error type.
+    timeout, non-2xx status) is translated via `classify_httpx_error` into
+    a specific `LLMProviderError` subclass — code that only cares "did the
+    call fail" can still catch the `LLMProviderError` base, while
+    `LLMRouter` uses the specific subclass to decide whether to fall back.
     """
 
     def __init__(
@@ -38,7 +40,7 @@ class OllamaProvider:
             response.raise_for_status()
             data = response.json()
         except httpx.HTTPError as exc:
-            raise LLMProviderError(f"Ollama request failed: {exc}") from exc
+            raise classify_httpx_error("Ollama", exc) from exc
 
         return data["message"]["content"]
 
@@ -60,7 +62,7 @@ class OllamaProvider:
                     if chunk.get("done"):
                         break
         except httpx.HTTPError as exc:
-            raise LLMProviderError(f"Ollama request failed: {exc}") from exc
+            raise classify_httpx_error("Ollama", exc) from exc
 
     async def health(self) -> ProviderHealth:
         try:

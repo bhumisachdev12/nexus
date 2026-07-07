@@ -8,7 +8,7 @@ def build_vector_store(settings: Settings) -> VectorStore:
 
     Only Chroma exists today; adding Qdrant/pgvector later means a new
     branch here and a new adapter, not a change to anything that calls
-    `VectorStore` — mirrors `infrastructure/llm/factory.py`.
+    `VectorStore` — mirrors `infrastructure/llm/provider_factory.py`.
     """
     return ChromaVectorStore(
         persist_directory=settings.chroma_persist_dir,

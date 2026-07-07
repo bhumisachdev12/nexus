@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from nexus.application.memory.memory_mappers import (
@@ -47,6 +48,7 @@ class MemoryManager:
         importance_score: float = 0.5,
         tags: list[str] | None = None,
         conversation_id: UUID | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> MemoryRecord:
         record = MemoryRecord(
             id=uuid4(),
@@ -58,6 +60,7 @@ class MemoryManager:
             embedding_model=self._embeddings.model_name,
             tags=tags or [],
             conversation_id=conversation_id,
+            metadata=metadata or {},
         )
         embedding = await self._embeddings.embed(content)
         await self._vector_store.upsert(
@@ -95,6 +98,24 @@ class MemoryManager:
 
     async def clear_working(self, session_id: str) -> None:
         await self._working_memory.clear(session_id)
+
+    async def list_all(
+        self, *, memory_types: list[MemoryType] | None = None, limit: int | None = None
+    ) -> list[MemoryRecord]:
+        """Browse long-term memories directly, with no similarity search involved —
+        what a memory-browser UI needs, as distinct from `retrieve()`'s
+        query-ranked results. Same `get_all`/mapping pattern `retrieve()`
+        already uses, just without an embedding or ranking step.
+        """
+        filter_ = self._build_filter(memory_types, conversation_id=None)
+        matches = await self._vector_store.get_all(filter=filter_, limit=limit)
+        records = [
+            metadata_to_memory_record(m.id, m.document, m.metadata) for m in matches
+        ]
+        return sorted(records, key=lambda r: r.created_at, reverse=True)
+
+    async def delete(self, memory_id: str) -> None:
+        await self._vector_store.delete(memory_id)
 
     @staticmethod
     def _build_filter(

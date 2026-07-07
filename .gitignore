@@ -30,5 +30,10 @@ logs/
 # ChromaDB
 chroma_db/
 
+# Filesystem tool sandbox
+workspace/
+
 # Temporary
 tmp/
+.claude/
+uploads/

@@ -5,7 +5,9 @@ from nexus.core.exceptions import (
     ConversationNotFoundError,
     EmbeddingProviderError,
     LLMProviderError,
+    ProviderNotFoundError,
 )
+from nexus.infrastructure.mcp.models import MCPError, MCPServerNotFoundError
 from nexus.shared.request_context import get_request_id
 
 
@@ -39,4 +41,26 @@ def register_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return JSONResponse(
             status_code=503, content={"detail": str(exc), "request_id": get_request_id()}
+        )
+
+    @app.exception_handler(ProviderNotFoundError)
+    async def handle_provider_not_found(
+        _request: Request, exc: ProviderNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=404, content={"detail": str(exc), "request_id": get_request_id()}
+        )
+
+    @app.exception_handler(MCPServerNotFoundError)
+    async def handle_mcp_server_not_found(
+        _request: Request, exc: MCPServerNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=404, content={"detail": str(exc), "request_id": get_request_id()}
+        )
+
+    @app.exception_handler(MCPError)
+    async def handle_mcp_error(_request: Request, exc: MCPError) -> JSONResponse:
+        return JSONResponse(
+            status_code=502, content={"detail": str(exc), "request_id": get_request_id()}
         )

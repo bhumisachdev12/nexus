@@ -38,3 +38,22 @@ class MessageModel(Base):
     created_at: Mapped[str] = mapped_column(String(32))
 
     conversation: Mapped["ConversationModel"] = relationship(back_populates="messages")
+
+
+class JobModel(Base):
+    __tablename__ = "jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    type: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    completed_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    scheduled_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    max_retries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # payload/result are arbitrary JSON-serializable dicts — JSON-encoded into
+    # text, same pattern as MemoryRecord.metadata's `metadata_json` (Phase 6).
+    payload_json: Mapped[str] = mapped_column(Text)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)

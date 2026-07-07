@@ -59,3 +59,35 @@ def test_tags_round_trip_through_json_encoding() -> None:
     assert isinstance(metadata["tags_json"], str)
     restored = metadata_to_memory_record(str(record.id), record.content, metadata)
     assert restored.tags == ["planning", "long-term"]
+
+
+def test_generic_metadata_dict_round_trips() -> None:
+    record = MemoryRecord(
+        id=uuid4(),
+        memory_type=MemoryType.SEMANTIC,
+        content="chunk text",
+        source="document",
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        metadata={"page": 3, "section": "Introduction", "chunk_index": 0},
+    )
+
+    metadata = memory_record_to_metadata(record)
+
+    assert isinstance(metadata["metadata_json"], str)
+    restored = metadata_to_memory_record(str(record.id), record.content, metadata)
+    assert restored.metadata == {"page": 3, "section": "Introduction", "chunk_index": 0}
+
+
+def test_metadata_defaults_to_empty_dict_when_absent() -> None:
+    record = MemoryRecord(
+        id=uuid4(),
+        memory_type=MemoryType.EPISODIC,
+        content="plain memory",
+        source="chat",
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+    metadata = memory_record_to_metadata(record)
+    restored = metadata_to_memory_record(str(record.id), record.content, metadata)
+
+    assert restored.metadata == {}

@@ -39,6 +39,20 @@ async def test_store_persists_record_with_full_metadata() -> None:
 
 
 @pytest.mark.asyncio
+async def test_store_accepts_and_round_trips_generic_metadata() -> None:
+    manager, _vector_store = _make_manager()
+
+    record = await manager.store(
+        "chunk text",
+        MemoryType.SEMANTIC,
+        source="document",
+        metadata={"page": 2, "chunk_index": 0},
+    )
+
+    assert record.metadata == {"page": 2, "chunk_index": 0}
+
+
+@pytest.mark.asyncio
 async def test_retrieve_ranks_closer_embedding_first() -> None:
     manager, _vector_store = _make_manager(
         vectors={
@@ -101,3 +115,49 @@ async def test_working_memory_never_touches_vector_store() -> None:
     await manager.remember_working("session-1", "ephemeral note")
 
     assert vector_store._items == {}
+
+
+@pytest.mark.asyncio
+async def test_list_all_returns_every_stored_record_most_recent_first() -> None:
+    manager, _vector_store = _make_manager()
+
+    first = await manager.store("first memory", MemoryType.SEMANTIC, source="chat")
+    second = await manager.store("second memory", MemoryType.SEMANTIC, source="chat")
+
+    records = await manager.list_all()
+
+    assert [r.id for r in records] == [second.id, first.id]
+
+
+@pytest.mark.asyncio
+async def test_list_all_filters_by_memory_type() -> None:
+    manager, _vector_store = _make_manager()
+
+    await manager.store("episodic", MemoryType.EPISODIC, source="chat")
+    semantic = await manager.store("semantic", MemoryType.SEMANTIC, source="chat")
+
+    records = await manager.list_all(memory_types=[MemoryType.SEMANTIC])
+
+    assert [r.id for r in records] == [semantic.id]
+
+
+@pytest.mark.asyncio
+async def test_list_all_respects_limit() -> None:
+    manager, _vector_store = _make_manager()
+    for i in range(3):
+        await manager.store(f"memory {i}", MemoryType.SEMANTIC, source="chat")
+
+    records = await manager.list_all(limit=2)
+
+    assert len(records) == 2
+
+
+@pytest.mark.asyncio
+async def test_delete_removes_the_record_from_the_vector_store() -> None:
+    manager, vector_store = _make_manager()
+    record = await manager.store("delete me", MemoryType.SEMANTIC, source="chat")
+
+    await manager.delete(str(record.id))
+
+    assert str(record.id) not in vector_store._items
+    assert await manager.list_all() == []
